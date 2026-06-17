@@ -1,0 +1,83 @@
+<section class="panel">
+  <div class="row">
+    <label for="mode">Mode</label>
+    <select id="mode" [ngModel]="mode" (ngModelChange)="modeChange.emit($event)">
+      <option value="creative">Creative</option>
+      <option value="dev">Dev</option>
+      <option value="academic">Academic</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label for="action">Action</label>
+    <select id="action" [ngModel]="action" (ngModelChange)="actionChange.emit($event)">
+      @for (item of availableActions; track item) {
+        <option [value]="item">{{ item }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="row">
+    <label for="fontStyle">Font Style</label>
+    <select id="fontStyle" [ngModel]="options.fontStyle" (ngModelChange)="updateOption('fontStyle', $event)">
+      @for (style of fontStyles; track style) {
+        <option [value]="style">{{ style }}</option>
+      }
+    </select>
+  </div>
+
+  @if (mode === 'dev' && action === 'escape-characters') {
+    <div class="row">
+      <label for="escapeTarget">Escape Target</label>
+      <select id="escapeTarget" [ngModel]="options.escapeTarget" (ngModelChange)="updateOption('escapeTarget', $event)">
+        <option value="json">JSON</option>
+        <option value="html">HTML</option>
+      </select>
+    </div>
+  }
+
+  @if (mode === 'academic') {
+    <div class="row compact">
+      <label for="maxWords">Word Limit</label>
+      <input id="maxWords" type="number" min="1" [ngModel]="options.maxWords" (ngModelChange)="updateOption('maxWords', +$event)" />
+    </div>
+  }
+
+  @if (mode === 'academic' && action === 'inject-prefix-suffix') {
+    <div class="row compact">
+      <label for="prefix">Prefix</label>
+      <input id="prefix" type="text" [ngModel]="options.prefix" (ngModelChange)="updateOption('prefix', $event)" />
+    </div>
+    <div class="row compact">
+      <label for="suffix">Suffix</label>
+      <input id="suffix" type="text" [ngModel]="options.suffix" (ngModelChange)="updateOption('suffix', $event)" />
+    </div>
+    <label class="check">
+      <input type="checkbox" [ngModel]="options.numberedList" (ngModelChange)="updateOption('numberedList', $event)" /> Numbered list
+    </label>
+  }
+
+  @if (mode === 'academic' && action === 'sort-alphabetical') {
+    <div class="row">
+      <label for="alphabeticalOrder">Sort</label>
+      <select
+        id="alphabeticalOrder"
+        [ngModel]="options.alphabeticalOrder"
+        (ngModelChange)="updateOption('alphabeticalOrder', $event)"
+      >
+        <option value="asc">A-Z</option>
+        <option value="desc">Z-A</option>
+      </select>
+    </div>
+  }
+
+  @if (mode === 'academic' && action === 'sort-by-length') {
+    <div class="row">
+      <label for="lineLengthSort">Length Type</label>
+      <select id="lineLengthSort" [ngModel]="options.lineLengthSort" (ngModelChange)="updateOption('lineLengthSort', $event)">
+        <option value="chars">Characters</option>
+        <option value="words">Words</option>
+      </select>
+    </div>
+  }
+</section>

@@ -1,0 +1,19 @@
+<section class="history">
+  <h3>Local Session History</h3>
+
+  @if (!history.length) {
+    <p class="empty">No saved sessions yet.</p>
+  } @else {
+    <ul>
+      @for (item of history; track item.id) {
+        <li>
+          <button type="button" (click)="restore.emit(item)">
+            <strong>{{ item.mode }} · {{ item.action }}</strong>
+            <small>{{ item.timestamp | date: 'short' }}</small>
+            <span>{{ item.output.slice(0, 90) }}{{ item.output.length > 90 ? '…' : '' }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>
