@@ -1,0 +1,68 @@
+<main [ngClass]="['layout', themeClass]">
+  <header class="hero">
+    <h1>FormatLab</h1>
+    <p>Creative, Dev, and Academic text formatting in real time.</p>
+  </header>
+
+  <section class="preset-bar">
+    <select [(ngModel)]="selectedTheme" (ngModelChange)="onThemeChange($event)">
+      @for (theme of themes; track theme.id) {
+        <option [value]="theme.id">{{ theme.label }}</option>
+      }
+    </select>
+    <select [(ngModel)]="selectedPresetId" (ngModelChange)="applyPreset()">
+      <option value="">Select preset…</option>
+      @for (preset of allPresets; track preset.id) {
+        <option [value]="preset.id">{{ preset.name }}{{ preset.isCustom ? ' (custom)' : '' }}</option>
+      }
+    </select>
+    <input type="text" [(ngModel)]="newPresetName" placeholder="Custom preset name" />
+    <button type="button" (click)="saveCustomPreset()">Save Preset</button>
+    <button type="button" (click)="runClipboardStream()">Clipboard Stream</button>
+  </section>
+
+  <section class="card">
+    <app-mode-panel
+      [mode]="options.mode"
+      [action]="options.action"
+      [availableActions]="availableActions"
+      [options]="options"
+      (modeChange)="onModeChange($event)"
+      (actionChange)="onActionChange($event)"
+      (optionsChange)="onOptionsChange($event)"
+    />
+  </section>
+
+  <section class="editor-grid">
+    <div class="card">
+      <h2>Input</h2>
+      <textarea
+        [(ngModel)]="inputText"
+        (ngModelChange)="processRealtime()"
+        placeholder="Paste or type your text here..."
+      ></textarea>
+      <button type="button" (click)="saveSnapshot()">Save Snapshot</button>
+    </div>
+
+    <div class="card">
+      <h2>Output</h2>
+      <textarea [value]="outputText" readonly [class]="outputClass"></textarea>
+      <div class="metrics">
+        <span>Words: {{ metrics.words }}</span>
+        <span>Chars: {{ metrics.charactersWithSpaces }}</span>
+        <span>Read Time: {{ metrics.words | readTime }}</span>
+        <span>Paragraphs: {{ metrics.paragraphs }}</span>
+      </div>
+      @if (metrics.exceedsWordLimit) {
+        <p class="warning">Academic limit exceeded ({{ options.maxWords }} words).</p>
+      }
+      @if (clipboardStatus) {
+        <p class="status">{{ clipboardStatus }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="card">
+    <app-history-panel [history]="history" (restore)="restoreHistory($event)" />
+  </section>
+</main>

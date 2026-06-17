@@ -1,0 +1,190 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg, #f6f8fa);
+  color: var(--text, #1f2328);
+}
+
+.layout {
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-alt: #f6f8fa;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #57606a;
+  --button-bg: #1f6feb;
+  --button-text: #ffffff;
+  --warning: #d1242f;
+  --status: #1f883d;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1rem;
+  display: grid;
+  gap: 1rem;
+  background: var(--bg);
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.hero p {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+.preset-bar {
+  display: grid;
+  grid-template-columns: 1.2fr 1.6fr 1.6fr auto auto;
+  gap: 0.6rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.9rem;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+h2 {
+  margin-top: 0;
+  font-size: 1rem;
+}
+
+textarea,
+select,
+input,
+button {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 0.55rem;
+  font: inherit;
+  background: var(--surface-alt);
+  color: var(--text);
+}
+
+button {
+  cursor: pointer;
+  background: var(--button-bg);
+  color: var(--button-text);
+}
+
+textarea {
+  min-height: 240px;
+  resize: vertical;
+}
+
+.metrics {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.warning {
+  color: var(--warning);
+  margin: 0.6rem 0 0;
+}
+
+.status {
+  color: var(--status);
+  margin: 0.6rem 0 0;
+}
+
+.font-serif {
+  font-family: 'Times New Roman', Times, serif;
+}
+
+.font-sans {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.font-monospace,
+.dev-monospace {
+  font-family: 'Fira Code', 'JetBrains Mono', 'Courier New', monospace;
+}
+
+.theme-github-dark {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface-alt: #0d1117;
+  --border: #30363d;
+  --text: #c9d1d9;
+  --muted: #8b949e;
+  --button-bg: #238636;
+  --button-text: #ffffff;
+  --warning: #f85149;
+  --status: #3fb950;
+}
+
+.theme-old-book {
+  --bg: #f7f0dc;
+  --surface: #fffaf0;
+  --surface-alt: #f8efd9;
+  --border: #bfa26a;
+  --text: #3f2e1c;
+  --muted: #6c5844;
+  --button-bg: #8a6238;
+  --button-text: #fff6e4;
+  --warning: #8b2f23;
+  --status: #5f6f2e;
+}
+
+.theme-scientific {
+  --bg: #eef4f8;
+  --surface: #ffffff;
+  --surface-alt: #f8fbfd;
+  --border: #9fb9cb;
+  --text: #0e2a3a;
+  --muted: #4b6676;
+  --button-bg: #0a6f9c;
+  --button-text: #f4fbff;
+  --warning: #c0392b;
+  --status: #1b8a5a;
+}
+
+.theme-aurora {
+  --bg: #10131f;
+  --surface: #1b2240;
+  --surface-alt: #131a33;
+  --border: #3f4d89;
+  --text: #f3f7ff;
+  --muted: #b7c3ee;
+  --button-bg: #7c4dff;
+  --button-text: #f6f2ff;
+  --warning: #ff7b8a;
+  --status: #60f5c1;
+}
+
+.theme-sunset {
+  --bg: #fff1eb;
+  --surface: #fffaf8;
+  --surface-alt: #ffe9df;
+  --border: #f2b49c;
+  --text: #5a1d1d;
+  --muted: #915251;
+  --button-bg: #ff6a3d;
+  --button-text: #fff6f1;
+  --warning: #bc2f2f;
+  --status: #227a63;
+}
+
+@media (max-width: 900px) {
+  .editor-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .preset-bar {
+    grid-template-columns: 1fr;
+  }
+}
