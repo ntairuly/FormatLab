@@ -19,6 +19,7 @@ import { LocalStorageService } from './services/local-storage';
 const PRESETS_KEY = 'formatlab.presets';
 const HISTORY_KEY = 'formatlab.history';
 const DRAFT_KEY = 'formatlab.draft';
+const HISTORY_LIMIT = 20;
 
 @Component({
   selector: 'app-root',
@@ -156,7 +157,7 @@ export class App implements OnInit {
       output: this.outputText,
     };
 
-    this.history = [entry, ...this.history].slice(0, 20);
+    this.history = [entry, ...this.history].slice(0, HISTORY_LIMIT);
     this.localStorage.setItem(HISTORY_KEY, this.history);
   }
 

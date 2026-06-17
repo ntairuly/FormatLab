@@ -10,8 +10,8 @@ import { FontStyle, Mode, ProcessingOptions } from '../../models/format.models';
   styleUrl: './mode-panel.css',
 })
 export class ModePanelComponent {
-  @Input({ required: true }) mode: Mode = 'creative';
-  @Input({ required: true }) action = 'smart-punctuation';
+  @Input({ required: true }) mode!: Mode;
+  @Input({ required: true }) action!: string;
   @Input({ required: true }) availableActions: string[] = [];
   @Input({ required: true }) options!: ProcessingOptions;
 
