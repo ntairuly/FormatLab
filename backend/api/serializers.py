@@ -22,7 +22,7 @@ class RegisterSerializer(serializers.Serializer):
         user = User.objects.create_user(
             username=validated_data['username'],
             email=validated_data.get('email', ''),
-            ******'password'],
+            password=validated_data['password'],
         )
         UserProfile.objects.get_or_create(user=user)
         return user

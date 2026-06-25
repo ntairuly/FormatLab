@@ -386,7 +386,7 @@ export class AppComponent implements OnInit {
   }
 
   private authHeaders(): HttpHeaders {
-    return new HttpHeaders({ Authorization: `****** });
+    return new HttpHeaders({ Authorization: `Bearer ${this.accessToken}` });
   }
 
   private getErrorMessage(error: HttpErrorResponse): string {
