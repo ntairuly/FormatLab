@@ -1,0 +1,34 @@
+<div class="app-shell">
+  <nav class="top-nav">
+    <div class="logo">{{ i18n.t('appName') }}</div>
+
+    <div class="mode-nav" *ngIf="isLoggedIn() && !isAuthPage()">
+      <a
+        *ngFor="let mode of modes"
+        [routerLink]="mode.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
+        {{ i18n.t(mode.key) }}
+      </a>
+    </div>
+
+    <div class="nav-controls">
+      <select [ngModel]="i18n.language" (ngModelChange)="setLanguage($event)" aria-label="Language selector">
+        <option *ngFor="let lang of i18n.languages" [value]="lang.code">{{ lang.label }}</option>
+      </select>
+      <select [ngModel]="i18n.theme" (ngModelChange)="setTheme($event)" aria-label="Theme selector">
+        <option *ngFor="let item of i18n.themes" [value]="item.value">{{ item.label }}</option>
+      </select>
+      <button *ngIf="isLoggedIn()" (click)="logout()" class="secondary">{{ i18n.t('logout') }}</button>
+    </div>
+  </nav>
+
+  <div class="page-body" [class.with-ads]="isLoggedIn() && !isAuthPage()">
+    <app-ad-column *ngIf="isLoggedIn() && !isAuthPage()"></app-ad-column>
+    <div class="main-content">
+      <router-outlet></router-outlet>
+    </div>
+    <app-ad-column *ngIf="isLoggedIn() && !isAuthPage()"></app-ad-column>
+  </div>
+</div>

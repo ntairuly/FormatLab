@@ -1,0 +1,52 @@
+<main class="editor-layout">
+  <p class="mode-desc">{{ modeDescription() }}</p>
+
+  <div class="metrics">
+    <span>{{ t('wordCount') }}: {{ wordCount() }}</span>
+    <span>{{ t('charCount') }}: {{ charCount() }}</span>
+    <span>{{ t('readTime') }}: ~{{ readTimeMinutes() }} {{ t('min') }}</span>
+  </div>
+
+  <section class="panel input-panel">
+    <h2>{{ t('input') }}</h2>
+    <textarea [(ngModel)]="inputText" [placeholder]="t('placeholder')"></textarea>
+    <p class="hint">{{ t('formatHint') }}</p>
+    <button class="primary format-btn" (click)="formatText()" [disabled]="isFormatting">
+      {{ isFormatting ? t('loading') : t('format') }}
+    </button>
+  </section>
+
+  <section class="panel output-panel" *ngIf="hasFormatted">
+    <h2>{{ t('output') }}</h2>
+    <textarea [value]="outputText" readonly></textarea>
+    <p class="hint">{{ t('outputHint') }}</p>
+    <div class="downloads">
+      <button *ngFor="let exportType of exports" class="secondary" (click)="download(exportType)">
+        {{ t('download') }} {{ exportType.toUpperCase() }}
+      </button>
+    </div>
+  </section>
+
+  <section class="panel dashboard-panel">
+    <div class="preset-actions">
+      <input [(ngModel)]="presetName" [placeholder]="t('presetName')" />
+      <button class="primary" (click)="savePreset()">{{ t('savePreset') }}</button>
+    </div>
+    <h3>{{ t('presets') }}</h3>
+    <ul>
+      <li *ngFor="let preset of presets">
+        <button class="link" (click)="applyPreset(preset)">{{ preset.name }}</button>
+        <button class="danger" (click)="removePreset(preset.id)">x</button>
+      </li>
+    </ul>
+    <h3>{{ t('history') }}</h3>
+    <ul>
+      <li *ngFor="let item of history">
+        <span>{{ item.output_text | slice:0:60 }}</span>
+      </li>
+    </ul>
+    <p *ngIf="!presets.length && !history.length" class="hint">{{ t('noData') }}</p>
+  </section>
+
+  <p *ngIf="message" class="message">{{ message }}</p>
+</main>

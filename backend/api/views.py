@@ -10,6 +10,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .formatters import format_text
 from .models import FormattingHistory, Preset, UserProfile
 from .serializers import (
     FormattingHistorySerializer,
@@ -103,18 +104,18 @@ class HistoryView(APIView):
 
 
 class FormatTextView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
         source = request.data.get('text', '')
-        lines = [line.strip() for line in source.splitlines()]
-        compact = '\n'.join(line for line in lines if line)
-        compact = ' '.join(compact.split()) if '\n' not in compact else compact
-        return Response({'output': compact})
+        mode = request.data.get('mode', 'creative')
+        options = request.data.get('options') or {}
+        output = format_text(source, mode=mode, options=options)
+        return Response({'output': output, 'mode': mode})
 
 
 class ExportView(APIView):
-    permission_classes = [permissions.AllowAny]
+    permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
         text = request.data.get('text', '')

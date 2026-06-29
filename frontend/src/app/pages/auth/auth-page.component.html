@@ -1,0 +1,19 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <h1>{{ i18n.t('authTitle') }}</h1>
+    <p class="subtitle">{{ i18n.t('authSubtitle') }}</p>
+
+    <div class="auth-switch">
+      <button class="secondary" [class.active]="authMode === 'login'" (click)="authMode = 'login'">{{ i18n.t('login') }}</button>
+      <button class="secondary" [class.active]="authMode === 'register'" (click)="authMode = 'register'">{{ i18n.t('register') }}</button>
+    </div>
+
+    <input [(ngModel)]="username" [placeholder]="i18n.t('username')" />
+    <input *ngIf="authMode === 'register'" [(ngModel)]="email" [placeholder]="i18n.t('email')" />
+    <input [(ngModel)]="password" type="password" [placeholder]="i18n.t('password')" />
+    <input *ngIf="authMode === 'register'" [(ngModel)]="confirmPassword" type="password" [placeholder]="i18n.t('confirmPassword')" />
+    <button class="primary" (click)="authenticate()">{{ i18n.t(authMode) }}</button>
+
+    <p *ngIf="message" class="message">{{ message }}</p>
+  </div>
+</div>

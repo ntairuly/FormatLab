@@ -1,32 +1,25 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { AppComponent } from './app.component';
+import { routes } from './app.routes';
+import { I18nService } from './services/i18n.service';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppComponent],
-      providers: [provideHttpClient()],
+      providers: [provideHttpClient(), provideRouter(routes)],
     }).compileComponents();
   });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should keep input and output in separate sections', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.input-panel')).toBeTruthy();
-    expect(compiled.querySelector('.output-panel')).toBeTruthy();
-  });
-
-  it('should expose required themes', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.themes.map((x) => x.label)).toEqual(['Light', 'Dark', 'Ocean', 'Forest', 'Sunset']);
+  it('should expose required themes via i18n service', () => {
+    const i18n = TestBed.inject(I18nService);
+    expect(i18n.themes.map((x) => x.label)).toEqual(['Light', 'Dark', 'Ocean', 'Forest', 'Sunset']);
   });
 });

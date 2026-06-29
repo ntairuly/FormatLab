@@ -1,39 +1,27 @@
-:host {
-  display: block;
-}
-
-.app-shell {
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
-}
-
-.top-nav {
+.editor-layout {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.logo {
-  font-size: 1.25rem;
-  font-weight: 700;
-}
-
-.nav-controls {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.content-grid {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 1rem;
-  display: grid;
-  grid-template-columns: 1fr;
+  flex-direction: column;
   gap: 1rem;
+  padding: 1rem;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.mode-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.metrics {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .panel {
@@ -59,7 +47,6 @@ textarea {
 }
 
 input,
-select,
 button {
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -78,17 +65,12 @@ button {
   border-color: transparent;
 }
 
-.secondary.active {
-  outline: 2px solid var(--accent);
-}
-
 .format-btn {
   align-self: center;
-  min-width: 180px;
+  min-width: 200px;
 }
 
 .downloads,
-.auth-switch,
 .preset-actions {
   display: flex;
   gap: 0.5rem;
@@ -119,16 +101,4 @@ li {
 .hint {
   color: var(--muted);
   margin: 0;
-}
-
-@media (min-width: 900px) {
-  .content-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-
-  .input-panel,
-  .output-panel {
-    grid-column: span 2;
-  }
 }

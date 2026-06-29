@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.app-shell {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.top-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid var(--border);
+  gap: 1rem;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--bg);
+}
+
+.logo {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.mode-nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+  justify-content: center;
+}
+
+.mode-nav a {
+  padding: 0.45rem 1rem;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 500;
+  border: 1px solid transparent;
+  transition: color 0.15s, background 0.15s;
+}
+
+.mode-nav a:hover {
+  color: var(--text);
+  background: var(--panel);
+}
+
+.mode-nav a.active {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--panel);
+}
+
+.nav-controls {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.page-body {
+  display: flex;
+  justify-content: center;
+  min-height: calc(100vh - 64px);
+}
+
+.page-body.with-ads {
+  gap: 0.5rem;
+}
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  max-width: 960px;
+}
+
+select,
+button {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 0.55rem 0.75rem;
+  background: var(--field-bg);
+  color: var(--text);
+}
+
+button {
+  cursor: pointer;
+}
+
+.secondary {
+  background: var(--field-bg);
+}
+
+@media (max-width: 1100px) {
+  .page-body.with-ads .main-content {
+    max-width: 100%;
+  }
+}

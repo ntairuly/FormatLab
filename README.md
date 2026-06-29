@@ -1,35 +1,132 @@
 # FormatLab
 
+FormatLab is a text formatting platform with three specialized modes — **Creative**, **Dev**, and **Academic** — built as an Angular 17 frontend and Django 5 REST API backend. Users must register or log in before accessing any formatting tools.
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | Angular 17 (standalone components) |
+| Backend | Django 5.2 + Django REST Framework |
+| Auth | JWT (djangorestframework-simplejwt) |
+| Database | SQLite (default) or PostgreSQL via env vars |
+| Export | TXT, PDF (reportlab), DOCX (python-docx) |
+
+## Prerequisites
+
+- **Node.js** 18+ and npm
+- **Python** 3.11+
+- Git
+
+## Quick Start
+
+### 1. Backend
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS/Linux
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver      # http://localhost:8000
+```
+
+### 2. Frontend
+
+In a separate terminal:
+
+```bash
+cd frontend
+npm install
+npm start                       # http://localhost:4200
+```
+
+Open [http://localhost:4200](http://localhost:4200). You will be redirected to the login/register page. After authentication, use the navbar to switch between **Creative**, **Dev**, and **Academic** modes.
+
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DJANGO_SECRET_KEY` | dev key | Django secret key |
+| `DJANGO_DEBUG` | `True` | Debug mode |
+| `POSTGRES_DB` | — | PostgreSQL database name (optional) |
+| `POSTGRES_USER` | — | PostgreSQL user |
+| `POSTGRES_PASSWORD` | — | PostgreSQL password |
+| `POSTGRES_HOST` | `localhost` | PostgreSQL host |
+| `POSTGRES_PORT` | `5432` | PostgreSQL port |
+
+## API Reference
+
+Base URL: `http://localhost:8000/api/`
+
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/auth/register/` | POST | No | Create account, returns JWT |
+| `/auth/login/` | POST | No | Obtain JWT access + refresh tokens |
+| `/auth/logout/` | POST | Yes | Blacklist refresh token |
+| `/auth/token/refresh/` | POST | No | Refresh access token |
+| `/profile/` | GET/PUT | Yes | User language/theme preferences |
+| `/presets/` | GET/POST | Yes | List or save formatting presets |
+| `/presets/<id>/` | DELETE | Yes | Delete a preset |
+| `/history/` | GET/POST | Yes | Formatting history |
+| `/format/` | POST | **Yes** | Format text (requires `text`, optional `mode`, `options`) |
+| `/export/` | POST | **Yes** | Download formatted text as txt/pdf/docx |
+
+### Format request example
+
+```json
+POST /api/format/
+Authorization: Bearer <access_token>
+
+{
+  "text": "hello -- world",
+  "mode": "creative",
+  "options": { "case": "title" }
+}
+```
+
+Modes: `creative`, `dev`, `academic`.
+
+## Features
+
+### Authentication Gate
+
+- Unauthenticated users can only access `/auth` (login/register).
+- All formatting, export, presets, and history require a valid JWT.
+- Ads are hidden on the auth page.
+
+### Button-Triggered Formatting
+
+- Type text in the input area, then press **Format text**.
+- Formatted output appears only after the button is pressed — no live preview.
+
+### Ad Columns
+
+- Left and right sidebar ad columns appear on authenticated pages (wide screens).
+- Scrolling loads more sponsored placeholder ads with images (picsum.photos).
+
+### Local Session History
+
+- Last 20 formatted entries per session are stored in `localStorage` under `formatlab_session_history`.
+
+---
 
 ## 1. Creative Mode (For Writers & Content Creators)
 
 *Focuses on narrative flow, readability, punctuation, and creative styling.*
 
-* **Smart Punctuation Sanitizer:**
-* *Smart Quotes Conversion:* Automatically replaces typewriter quotes (`" "`, `' '`) with typographic curly quotes (`“ ”`, `‘ ’`) or guillemets (`« »`).
-* *Dash Standardization:* Converts double hyphens (`--`) into proper em-dashes (`—`) or en-dashes (`–`) based on context.
+**Implemented:**
+- Smart quotes conversion (`"` → `"`, `'` → `'`)
+- Dash standardization (`--` → em-dash, single `-` → en-dash)
+- Whitespace & paragraph cleaner
+- Case transforms: title case, sentence case, alternating (meme) case
+- Word/character counters and read-time estimate in the UI
 
-
-* **Whitespace & Paragraph Cleaner:**
-* *Strip Redundant Spaces:* Trims trailing whitespaces at the end of lines and condenses multiple consecutive spaces into a single space.
-* *Dialogue Line Formatting:* Standardizes narrative dialogue tags (e.g., ensuring every dialogue line starts with a proper dash and space).
-
-
-* **Creative Case Transformers:**
-* *Title Case:* Capitalizes the first letter of every major word (ideal for chapter titles).
-* *Sentence Case:* Capitalizes only the first letter of each sentence.
-* *Alternating Case (Meme Case):* Converts text into a MoCkInG or stylized format (`lIkE tHiS`) for social media/creative contexts.
-
-
-* **Typography & Font Style Engine (Visual Transformation):**
-* *Font Family & Script Styling:* Instantly switches the visual presentation or underlying Unicode characters of the output text between major typographical families (e.g., *Sans-Serif* for modern clean reading, *Serif* for classic novel layouts, *Monospace* for structural drafting, or *Pseudo-Arabic/Gothic* stylized maps for thematic creative writing).
-
-
-* **Text Metrics & Analytics:**
-* *Live Word & Character Counter:* Displays total characters (with/without spaces), words, and total paragraphs.
-* *Read-Time Estimator:* Computes estimated reading time based on average words-per-minute (WPM) settings.
-
-
+**Planned:**
+- Font family / Unicode styling engine
+- Dialogue line formatting
+- Full typography presets
 
 ---
 
@@ -37,28 +134,15 @@
 
 *Focuses on code syntax preservation, variable naming conventions, data serialization, and escaping.*
 
-* **Code Case Transformers (Variable Renaming):**
-* `camelCase`: Converts separated words into camel case (e.g., `user attendance journal`).
-* `snake_case`: Converts text into lowercase with underscores (ideal for Python/database fields).
-* `PASCAL_CASE` / `PascalCase`: Converts text into capitalized words with no spaces (for class names).
-* `SCREAMING_SNAKE_CASE`: Converts text into uppercase with underscores (for constants).
-* `kebab-case` / `slug-format`: Converts text into lowercase with hyphens (ideal for URLs and CSS classes).
+**Implemented:**
+- Code case transformers: `camelCase`, `snake_case`, `PascalCase`, `SCREAMING_SNAKE_CASE`, `kebab-case`
+- Straight quotes enforcer (curly → straight)
+- JSON and HTML character escaping
+- Minify and prettify layout options
 
-
-* **Code Sanitizer & Preparation:**
-* *Straight Quotes Enforcer:* Replaces all curly smart-quotes (`“ ”`, `‘ ’`) with standard straight quotes (`" "`, `' '`) to prevent compiler syntax errors.
-* *Character Escaping:* Encodes text strings into safe HTML entities or safely escaped JSON/Java/Python string formats (e.g., converting `"` to `\"`).
-
-
-* **Typography & Visual Layout:**
-* *Monospace & Code Font Injector:* Forces the output into system-optimized development fonts (e.g., Fira Code, JetBrains Mono layouts) to inspect variable alignment and indentation gaps accurately.
-
-
-* **Data Layout Flattening:**
-* *Minify Text/Code:* Strips out all indentation, line breaks, and whitespace to reduce payload size.
-* *Prettify/Format:* Adds clean indentation and uniform line breaks to raw minified code or structural text logs.
-
-
+**Planned:**
+- Monospace font injector in output
+- Full code-aware prettify
 
 ---
 
@@ -66,38 +150,66 @@
 
 *Focuses on structural uniformity, clean data ingestion from academic papers, and reference management.*
 
-* **PDF Ingestion Repair (Un-Break Lines):**
-* *Merge Broken Rows:* Automatically detects and eliminates accidental line breaks and hyphens caused by copying text across multi-column PDF layouts, rebuilding fluent paragraphs.
+**Implemented:**
+- PDF ingestion repair (merge broken lines from copy-paste)
+- Deduplicate lines
+- Alphabetical and length sorting (A-Z, Z-A, by length)
+- Bullet/numbered list prefixes
+- Prefix/suffix wrapping
+- Double-spacing simulation
 
-
-* **Bibliography & Reference Tools (List Management):**
-* *Deduplicate Lines:* Scans the entire text line-by-line and removes duplicate references or entries in one click.
-* *Alphabetical Sorting:* Sorts lists, indexes, or bibliographies alphabetically (A-Z or Z-A).
-* *Line Length Sorting:* Sorts items by character count or word count.
-
-
-* **Batch Prefix / Suffix Injector:**
-* *Bullet & Numbered List Generator:* Automatically prefixes every line with custom bullets (`- `, `* `), numbered sequences (`1.`, `2.`), or brackets.
-* *Wrap Entries:* Wraps every individual line or reference item in quotes or brackets uniformly.
-
-
-* **Academic Typography Rules:**
-* *Standard Submission Styling:* Enforces strict font layout rules required by academic standards (e.g., switching text instantly to Times New Roman/Serif style with explicit double-spacing simulation).
-
-
-* **Academic Constraints Check:**
-* *Strict Limit Monitoring:* Tracks hard page/word budget limits (e.g., alert triggers when approaching essay word caps).
-
-
+**Planned:**
+- Strict page/word budget alerts
+- Times New Roman submission styling
 
 ---
 
-## Global Utility Features (Applying to all modes)
+## Global Utility Features (All Modes)
 
-* **Formatting Presets Engine (Instant Processing):**
-* *Default Factory Presets:* Built-in, one-click layout configurations pre-configured by the platform (e.g., *"Clean Copy"*, *"Database Ready"*, *"Essay Polisher"*). Selecting a preset instantly triggers a chain of case transformers, sanitizers, and font adjustments simultaneously.
-* *Custom User Presets:* Allows users to build, save, and name their own combination of active toggles and rules. Saved custom presets appear in a dashboard for instant future reuse.
+| Feature | Status |
+|---------|--------|
+| JWT authentication (register/login/logout) | Done |
+| Mandatory auth gate | Done |
+| Formatting presets (save/apply/delete) | Done |
+| Server-side formatting history | Done |
+| Local session history (`localStorage`) | Done |
+| Export TXT / PDF / DOCX | Done |
+| Multi-language UI (EN / RU / KZ) | Done |
+| Theme selector (5 themes) | Done |
+| Factory preset rule chains | Planned |
+| Clipboard intercept on paste | Planned |
 
+## Testing
 
-* **One-Click Clipboard Stream:** An option to automatically intercept clipboard data on paste, execute the chosen style filter or active preset, and copy the processed result back instantly.
-* **Local Session History:** Keeps a temporary, client-side history logs array in `localStorage` so users never lose their formatted essays, snippets, or chapters if a tab reloads.
+```bash
+# Backend
+cd backend
+python manage.py test
+
+# Frontend
+cd frontend
+npm test
+```
+
+## Project Structure
+
+```
+FormatLab/
+├── frontend/          # Angular SPA
+│   └── src/app/
+│       ├── components/ad-column/   # Scroll-loading ad sidebars
+│       ├── guards/                 # Auth & guest guards
+│       ├── layout/shell/           # Navbar + ad layout
+│       ├── pages/auth/             # Login/register
+│       ├── pages/editor/           # Mode editor
+│       └── services/               # Auth, i18n
+└── backend/
+    └── api/
+        ├── formatters.py           # Creative/Dev/Academic engines
+        ├── views.py                # REST endpoints
+        └── models.py               # UserProfile, Preset, History
+```
+
+## License
+
+MIT
