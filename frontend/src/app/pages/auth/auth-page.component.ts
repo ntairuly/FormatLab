@@ -42,13 +42,13 @@ export class AuthPageComponent implements OnInit {
         return;
       }
       this.auth.register(this.username.trim(), this.email.trim(), this.password, this.confirmPassword).subscribe({
-        next: () => this.router.navigate(['/workspace']),
+        next: () => this.router.navigate(['/dashboard']),
         error: (error: HttpErrorResponse) => (this.message = this.getErrorMessage(error)),
       });
       return;
     }
     this.auth.login(this.username.trim(), this.password).subscribe({
-      next: () => this.router.navigate(['/workspace']),
+      next: () => this.router.navigate(['/dashboard']),
       error: (error: HttpErrorResponse) => (this.message = this.getErrorMessage(error)),
     });
   }

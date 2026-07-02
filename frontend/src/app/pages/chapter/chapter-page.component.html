@@ -1,0 +1,33 @@
+<main class="chapter-page">
+  <header class="page-head">
+    <a routerLink="/dashboard" class="back-link">← {{ t('backToDashboard') }}</a>
+    <h1>{{ t('tileChapter') }}</h1>
+    <p>{{ t('chapterPageDesc') }}</p>
+  </header>
+
+  <section class="chapter-form">
+    <label>{{ t('chapterNumber') }}</label>
+    <input type="number" [(ngModel)]="chapterNumber" min="1" />
+
+    <label>{{ t('chapterTitle') }}</label>
+    <input [(ngModel)]="title" [placeholder]="t('chapterTitlePlaceholder')" />
+
+    <label>{{ t('shortDescription') }}</label>
+    <textarea
+      [(ngModel)]="shortDescription"
+      rows="4"
+      [placeholder]="t('shortDescriptionPlaceholder')"
+    ></textarea>
+
+    <label>{{ t('chapterImageUrl') }}</label>
+    <input [(ngModel)]="imageUrl" [placeholder]="t('charPhotoPlaceholder')" />
+
+    <label>{{ t('chapterBody') }}</label>
+    <textarea [(ngModel)]="body" rows="16" [placeholder]="t('chapterBodyPlaceholder')"></textarea>
+
+    <div class="actions">
+      <button type="button" class="primary" (click)="saveChapter()">{{ t('saveChapter') }}</button>
+      <span *ngIf="saved" class="saved-msg">{{ t('chapterSaved') }}</span>
+    </div>
+  </section>
+</main>

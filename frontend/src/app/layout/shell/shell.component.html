@@ -1,17 +1,6 @@
 <div class="app-shell">
   <nav class="top-nav">
-    <div class="logo">{{ i18n.t('appName') }}</div>
-
-    <div class="mode-nav" *ngIf="isLoggedIn() && !isAuthPage()">
-      <a
-        *ngFor="let item of navItems"
-        [routerLink]="item.path"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: item.path === '/workspace' }"
-      >
-        {{ i18n.t(item.key) }}
-      </a>
-    </div>
+    <a class="logo" routerLink="/dashboard">{{ i18n.t('appName') }}</a>
 
     <div class="nav-controls">
       <select [ngModel]="i18n.language" (ngModelChange)="setLanguage($event)" aria-label="Language selector">
@@ -24,13 +13,10 @@
     </div>
   </nav>
 
-  <div class="page-body" [class.with-ads]="showAds()">
-    <app-ad-column *ngIf="showAds()"></app-ad-column>
+  <div class="page-body">
     <div class="main-content">
       <router-outlet></router-outlet>
-      <app-site-footer></app-site-footer>
-      <div *ngIf="showAds()" #scrollSentinel class="scroll-sentinel" aria-hidden="true"></div>
+      <app-site-footer *ngIf="isLoggedIn() && !isAuthPage()"></app-site-footer>
     </div>
-    <app-ad-column *ngIf="showAds()"></app-ad-column>
   </div>
 </div>

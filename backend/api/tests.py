@@ -66,6 +66,7 @@ class WriterToolkitTests(APITestCase):
             {
                 'project': project_id,
                 'name': 'Elena',
+                'story_preview': 'A cartographer who hears the tide.',
                 'age': '29',
                 'archetype': 'Seeker',
                 'avatar_index': 2,

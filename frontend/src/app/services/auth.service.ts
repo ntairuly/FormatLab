@@ -1,16 +1,22 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { Observable, catchError, finalize, map, shareReplay, tap, throwError } from 'rxjs';
 
 interface LoginResponse {
   access: string;
   refresh: string;
 }
 
+interface RefreshResponse {
+  access: string;
+  refresh?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly apiBase = 'http://localhost:8000/api';
+  private refreshRequest$: Observable<string> | null = null;
 
   constructor(
     private readonly http: HttpClient,
@@ -18,7 +24,7 @@ export class AuthService {
   ) {}
 
   isLoggedIn(): boolean {
-    return Boolean(localStorage.getItem('accessToken'));
+    return Boolean(localStorage.getItem('accessToken') && localStorage.getItem('refreshToken'));
   }
 
   getAccessToken(): string {
@@ -44,6 +50,34 @@ export class AuthService {
         confirm_password: confirmPassword,
       })
       .pipe(tap((tokens) => this.storeTokens(tokens)));
+  }
+
+  refreshAccessToken(): Observable<string> {
+    const refresh = localStorage.getItem('refreshToken');
+    if (!refresh) {
+      return throwError(() => new Error('No refresh token'));
+    }
+
+    if (!this.refreshRequest$) {
+      this.refreshRequest$ = this.http
+        .post<RefreshResponse>(`${this.apiBase}/auth/token/refresh/`, { refresh })
+        .pipe(
+          tap((tokens) => {
+            localStorage.setItem('accessToken', tokens.access);
+            if (tokens.refresh) {
+              localStorage.setItem('refreshToken', tokens.refresh);
+            }
+          }),
+          map((tokens) => tokens.access),
+          catchError((error) => throwError(() => error)),
+          finalize(() => {
+            this.refreshRequest$ = null;
+          }),
+          shareReplay(1)
+        );
+    }
+
+    return this.refreshRequest$;
   }
 
   logout(): void {

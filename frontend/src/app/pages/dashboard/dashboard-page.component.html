@@ -1,0 +1,13 @@
+<main class="dashboard">
+  <header class="dashboard-head">
+    <h1>{{ t('dashboardTitle') }}</h1>
+    <p>{{ t('dashboardSubtitle') }}</p>
+  </header>
+
+  <section class="tile-grid">
+    <a *ngFor="let tile of tiles" class="tile" [routerLink]="tile.route">
+      <img [src]="tile.image" [alt]="t(tile.key)" />
+      <div class="tile-label">{{ t(tile.key) }}</div>
+    </a>
+  </section>
+</main>

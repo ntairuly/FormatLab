@@ -1,7 +1,18 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from .models import Character, FormattingHistory, Preset, Project, StoryPrompt, UserProfile, WorldNote
+from .models import (
+    Character,
+    FormattingHistory,
+    Preset,
+    Project,
+    StoryEdge,
+    StoryNode,
+    StoryNote,
+    StoryPrompt,
+    UserProfile,
+    WorldNote,
+)
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -50,19 +61,114 @@ class FormattingHistorySerializer(serializers.ModelSerializer):
 
 
 class CharacterSerializer(serializers.ModelSerializer):
+    project = serializers.PrimaryKeyRelatedField(
+        queryset=Project.objects.all(),
+        write_only=True,
+        required=False,
+    )
+
     class Meta:
         model = Character
         fields = (
             'id',
             'project',
             'name',
+            'story_preview',
+            'photo_url',
             'age',
             'archetype',
+            'abilities',
+            'lineage',
             'motivation',
             'secret',
             'defining_flaw',
             'avatar_index',
+            'custom_fields',
         )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            self.fields['project'].queryset = Project.objects.filter(user=request.user)
+
+    def validate_story_preview(self, value):
+        if len(value) > 200:
+            return value[:200]
+        return value
+
+    def validate_custom_fields(self, value):
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise serializers.ValidationError('Custom fields must be a list.')
+        return value
+
+    def validate(self, attrs):
+        if self.instance is None and not attrs.get('project'):
+            raise serializers.ValidationError({'project': 'This field is required.'})
+        return attrs
+
+
+class StoryNodeSerializer(serializers.ModelSerializer):
+    character_ids = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Character.objects.all(),
+        source='characters',
+        required=False,
+    )
+
+    class Meta:
+        model = StoryNode
+        fields = (
+            'id',
+            'project',
+            'chapter_number',
+            'title',
+            'short_description',
+            'body_text',
+            'image_url',
+            'shape',
+            'pos_x',
+            'pos_y',
+            'width',
+            'height',
+            'expanded',
+            'character_ids',
+        )
+        read_only_fields = ('project',)
+
+    def validate_short_description(self, value):
+        return value or ''
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            self.fields['character_ids'].queryset = Character.objects.filter(
+                project__user=request.user
+            )
+
+
+class StoryEdgeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StoryEdge
+        fields = (
+            'id',
+            'project',
+            'source',
+            'target',
+            'source_anchor',
+            'target_anchor',
+            'edge_type',
+        )
+        read_only_fields = ('project',)
+
+
+class StoryNoteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StoryNote
+        fields = ('id', 'project', 'node', 'pos_x', 'pos_y', 'text')
         read_only_fields = ('project',)
 
 

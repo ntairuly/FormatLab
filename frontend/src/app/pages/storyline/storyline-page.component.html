@@ -1,0 +1,188 @@
+<main class="storyline-page">
+  <header class="toolbar">
+    <a routerLink="/dashboard" class="back-link">← {{ t('backToDashboard') }}</a>
+    <h1>{{ t('tileStoryline') }}</h1>
+    <div class="toolbar-actions">
+      <button type="button" class="chip" (click)="addNode()">+ {{ t('addChapterBlock') }}</button>
+      <button type="button" class="chip" (click)="addNote()">+ {{ t('addNote') }}</button>
+      <label class="inline">
+        {{ t('edgeType') }}
+        <select [(ngModel)]="connectEdgeType">
+          <option value="sequential">{{ t('edgeSequential') }}</option>
+          <option value="simultaneous">{{ t('edgeSimultaneous') }}</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <section class="canvas-wrap" #canvasRoot *ngIf="!loading">
+    <svg class="edge-layer" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker
+          id="arrowhead-end"
+          markerWidth="12"
+          markerHeight="12"
+          refX="10"
+          refY="6"
+          orient="auto"
+          markerUnits="userSpaceOnUse"
+        >
+          <path d="M0,0 L12,6 L0,12 Z" fill="#1d4ed8" />
+        </marker>
+        <marker
+          id="arrowhead-start"
+          markerWidth="12"
+          markerHeight="12"
+          refX="2"
+          refY="6"
+          orient="auto-start-reverse"
+          markerUnits="userSpaceOnUse"
+        >
+          <path d="M0,0 L12,6 L0,12 Z" fill="#1d4ed8" />
+        </marker>
+        <marker
+          id="arrowhead-end-sim"
+          markerWidth="12"
+          markerHeight="12"
+          refX="10"
+          refY="6"
+          orient="auto"
+          markerUnits="userSpaceOnUse"
+        >
+          <path d="M0,0 L12,6 L0,12 Z" fill="#7c3aed" />
+        </marker>
+        <marker
+          id="arrowhead-start-sim"
+          markerWidth="12"
+          markerHeight="12"
+          refX="2"
+          refY="6"
+          orient="auto-start-reverse"
+          markerUnits="userSpaceOnUse"
+        >
+          <path d="M0,0 L12,6 L0,12 Z" fill="#7c3aed" />
+        </marker>
+      </defs>
+      <path
+        *ngFor="let edge of edges"
+        [attr.d]="edgePath(edge)"
+        class="edge"
+        [class.simultaneous]="isSimultaneousEdge(edge)"
+        [attr.marker-end]="isSimultaneousEdge(edge) ? 'url(#arrowhead-end-sim)' : 'url(#arrowhead-end)'"
+        [attr.marker-start]="isSimultaneousEdge(edge) ? 'url(#arrowhead-start-sim)' : null"
+      />
+      <path
+        *ngIf="connectPreviewPath()"
+        [attr.d]="connectPreviewPath()"
+        class="edge preview"
+        [class.simultaneous]="connectEdgeType === 'simultaneous'"
+        [attr.marker-end]="connectEdgeType === 'simultaneous' ? 'url(#arrowhead-end-sim)' : 'url(#arrowhead-end)'"
+        [attr.marker-start]="connectEdgeType === 'simultaneous' ? 'url(#arrowhead-start-sim)' : null"
+      />
+    </svg>
+
+    <div
+      *ngFor="let node of nodes"
+      class="story-node"
+      [class.expanded]="expandedNodeId === node.id"
+      [class.connect-hover]="connectHoverTargetId === node.id"
+      [class.connecting]="!!connectState"
+      [class.pending-delete]="pendingDeleteNodeId === node.id"
+      [style.left.px]="node.pos_x"
+      [style.top.px]="node.pos_y"
+      [style.width.px]="nodeSize(node).width"
+      [style.min-height.px]="nodeSize(node).height"
+    >
+      <div class="node-body">
+        <div class="node-drag-surface" (pointerdown)="onNodePointerDown($event, node)">
+          <img [src]="nodeImage(node)" alt="" class="node-image" />
+          <div class="node-title">{{ nodeLabel(node) }}</div>
+          <p class="node-preview" *ngIf="nodePreview(node)">{{ nodePreview(node) }}</p>
+        </div>
+        <div class="node-actions" *ngIf="pendingDeleteNodeId !== node.id">
+          <button type="button" class="action-btn" (click)="editNode(node)">
+            {{ t('editAction') }}
+          </button>
+          <button type="button" class="action-btn danger" (click)="deleteNode(node)">
+            {{ t('delete') }}
+          </button>
+        </div>
+        <div class="node-actions delete-confirm" *ngIf="pendingDeleteNodeId === node.id">
+          <p class="delete-confirm-text">{{ t('deleteConfirm') }}</p>
+          <div class="delete-confirm-buttons">
+            <button type="button" class="action-btn danger" (click)="confirmDelete(node)">
+              {{ t('delete') }}
+            </button>
+            <button type="button" class="action-btn" (click)="cancelDelete()">
+              {{ t('cancel') }}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="connect-ports">
+        <button
+          *ngFor="let port of connectPorts"
+          type="button"
+          class="connect-port port-{{ port }}"
+          [attr.aria-label]="port"
+          (pointerdown)="onPortPointerDown($event, node, port)"
+        ></button>
+      </div>
+    </div>
+
+    <div
+      *ngFor="let note of notes"
+      class="story-note"
+      [style.left.px]="note.pos_x"
+      [style.top.px]="note.pos_y"
+      (click)="$event.stopPropagation()"
+    >
+      <textarea [(ngModel)]="note.text" (ngModelChange)="saveNote(note)" rows="3"></textarea>
+      <button type="button" class="mini danger" (click)="deleteNote(note)">×</button>
+    </div>
+  </section>
+
+  <div *ngIf="expandedNode() as node" class="node-overlay" (click)="closeEditor()">
+    <div class="overlay-panel" (click)="$event.stopPropagation()">
+      <header>
+        <h2>{{ nodeLabel(node) }}</h2>
+        <button type="button" class="close-btn" (click)="closeEditor()">×</button>
+      </header>
+      <img [src]="nodeImage(node)" alt="" class="overlay-image" />
+      <label>{{ t('chapterTitle') }}</label>
+      <input [(ngModel)]="node.title" (ngModelChange)="saveNode(node)" />
+      <label>{{ t('shortDescription') }}</label>
+      <textarea
+        [(ngModel)]="node.short_description"
+        (ngModelChange)="saveNode(node)"
+        rows="4"
+        [placeholder]="t('shortDescriptionPlaceholder')"
+      ></textarea>
+      <label>{{ t('chapterNumber') }}</label>
+      <input type="number" [(ngModel)]="node.chapter_number" (ngModelChange)="saveNode(node)" />
+      <label>{{ t('chapterBody') }}</label>
+      <textarea class="body-text" [(ngModel)]="node.body_text" (ngModelChange)="saveNode(node)" rows="8"></textarea>
+      <label>{{ t('involvedCharacters') }}</label>
+      <div class="character-picks">
+        <label *ngFor="let character of characters" class="pick">
+          <input
+            type="checkbox"
+            [checked]="isCharacterOnNode(node, character.id!)"
+            (change)="toggleCharacterOnNode(node, character.id!)"
+          />
+          <img [src]="workspace.characterPhoto(character)" alt="" />
+          <span>{{ character.name || t('unnamedCharacter') }}</span>
+        </label>
+      </div>
+      <div class="linked-cards">
+        <article *ngFor="let character of charactersForNode(node)" class="linked-card">
+          <img [src]="workspace.characterPhoto(character)" alt="" />
+          <div>
+            <strong>{{ character.name }}</strong>
+            <p>{{ workspace.truncatePreview(character.story_preview) }}</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</main>

@@ -1,9 +1,13 @@
 import io
 import random
+import uuid
 import zipfile
+from pathlib import Path
 from xml.sax.saxutils import escape
 
+from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.files.storage import default_storage
 from django.http import HttpResponse
 from docx import Document
 from reportlab.pdfgen import canvas
@@ -14,13 +18,27 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .formatters import format_text
-from .models import Character, FormattingHistory, Preset, Project, StoryPrompt, UserProfile, WorldNote
+from .models import (
+    Character,
+    FormattingHistory,
+    Preset,
+    Project,
+    StoryEdge,
+    StoryNode,
+    StoryNote,
+    StoryPrompt,
+    UserProfile,
+    WorldNote,
+)
 from .serializers import (
     CharacterSerializer,
     FormattingHistorySerializer,
     PresetSerializer,
     ProjectSerializer,
     RegisterSerializer,
+    StoryEdgeSerializer,
+    StoryNodeSerializer,
+    StoryNoteSerializer,
     StoryPromptSerializer,
     UserProfileSerializer,
     WorldNoteSerializer,
@@ -227,6 +245,24 @@ class ExportView(APIView):
         return Response({'detail': 'Unsupported format.'}, status=status.HTTP_400_BAD_REQUEST)
 
 
+class CharacterPhotoUploadView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        upload = request.FILES.get('photo')
+        if not upload:
+            return Response({'detail': 'No photo provided.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        extension = Path(upload.name).suffix.lower() or '.jpg'
+        if extension not in {'.jpg', '.jpeg', '.png', '.webp', '.gif'}:
+            return Response({'detail': 'Unsupported image type.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        filename = f'characters/{uuid.uuid4().hex}{extension}'
+        saved_path = default_storage.save(filename, upload)
+        url = f'{settings.MEDIA_URL}{saved_path}'.replace('\\', '/')
+        return Response({'url': url}, status=status.HTTP_201_CREATED)
+
+
 class ProjectViewSet(viewsets.ModelViewSet):
     serializer_class = ProjectSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -249,9 +285,10 @@ class CharacterViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(project_id=project_id)
         return queryset
 
-    def perform_create(self, serializer):
-        project = Project.objects.get(id=self.request.data['project'], user=self.request.user)
-        serializer.save(project=project)
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context['request'] = self.request
+        return context
 
 
 class WorldNoteViewSet(viewsets.ModelViewSet):
@@ -297,3 +334,51 @@ class StoryPromptViewSet(viewsets.ReadOnlyModelViewSet):
                 'index': index,
             }
         )
+
+
+class StoryNodeViewSet(viewsets.ModelViewSet):
+    serializer_class = StoryNodeSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = StoryNode.objects.filter(project__user=self.request.user).prefetch_related('characters')
+        project_id = self.request.query_params.get('project')
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        project = Project.objects.get(id=self.request.data['project'], user=self.request.user)
+        serializer.save(project=project)
+
+
+class StoryEdgeViewSet(viewsets.ModelViewSet):
+    serializer_class = StoryEdgeSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = StoryEdge.objects.filter(project__user=self.request.user)
+        project_id = self.request.query_params.get('project')
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        project = Project.objects.get(id=self.request.data['project'], user=self.request.user)
+        serializer.save(project=project)
+
+
+class StoryNoteViewSet(viewsets.ModelViewSet):
+    serializer_class = StoryNoteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = StoryNote.objects.filter(project__user=self.request.user)
+        project_id = self.request.query_params.get('project')
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        project = Project.objects.get(id=self.request.data['project'], user=self.request.user)
+        serializer.save(project=project)

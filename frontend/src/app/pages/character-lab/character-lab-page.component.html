@@ -1,0 +1,101 @@
+<main class="character-lab">
+  <header class="page-head">
+    <a routerLink="/dashboard" class="back-link">← {{ t('backToDashboard') }}</a>
+    <h1>{{ t('characterLab') }}</h1>
+  </header>
+
+  <section class="character-grid">
+    <button type="button" class="character-card create-card" (click)="openCreate()">
+      <img class="photo create-photo" [src]="createPlaceholderSrc" alt="" />
+      <h2>{{ t('createCharacter') }}</h2>
+      <p>{{ t('createCharacterDesc') }}</p>
+    </button>
+
+    <article *ngFor="let character of characters" class="character-card" (click)="openEdit(character)">
+      <img class="photo" [src]="photo(character)" [alt]="character.name" />
+      <h2>{{ character.name || t('unnamedCharacter') }}</h2>
+      <p>{{ preview(character.story_preview) }}</p>
+    </article>
+  </section>
+
+  <p *ngIf="loadError" class="load-error">{{ loadError }}</p>
+
+  <div *ngIf="expandedId !== null" class="editor-overlay" (click)="closeEditor()">
+    <div class="editor-panel" (click)="$event.stopPropagation()">
+      <header class="editor-head">
+        <h2>{{ expandedId === 'new' ? t('createCharacter') : t('editCharacter') }}</h2>
+        <button type="button" class="close-btn" (click)="closeEditor()">×</button>
+      </header>
+
+      <label>{{ t('charName') }}</label>
+      <div class="name-field">
+        <input
+          type="text"
+          name="characterName"
+          autocomplete="off"
+          [(ngModel)]="name"
+          (input)="onNameInput()"
+          (focus)="onNameInput()"
+          (blur)="hideNameSuggestions()"
+        />
+        <ul *ngIf="showNameSuggestions" class="name-suggestions">
+          <li *ngFor="let suggestion of nameSuggestions">
+            <button type="button" (mousedown)="$event.preventDefault(); selectNameSuggestion(suggestion)">
+              {{ suggestion }}
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <label>{{ t('charPhotoUrl') }}</label>
+      <img class="editor-photo-preview" [src]="editorPhoto()" alt="" />
+      <input type="file" accept="image/*" (change)="onPhotoSelected($event)" />
+      <p *ngIf="uploadingPhoto" class="upload-status">{{ t('uploadingPhoto') }}</p>
+      <input type="text" name="characterPhoto" [(ngModel)]="photoUrl" [placeholder]="t('charPhotoPlaceholder')" />
+
+      <label>{{ t('charStoryPreview') }}</label>
+      <textarea name="characterStory" [(ngModel)]="storyPreview" rows="4" maxlength="200"></textarea>
+
+      <div class="custom-fields">
+        <div class="custom-head">
+          <h3>{{ t('customFields') }}</h3>
+          <button type="button" class="chip" (click)="addCustomField()">+ {{ t('addField') }}</button>
+        </div>
+
+        <div class="preset-row">
+          <button
+            *ngFor="let preset of customPresets"
+            type="button"
+            class="chip"
+            (click)="addPresetField(preset.labelKey)"
+          >
+            + {{ t(preset.labelKey) }}
+          </button>
+        </div>
+
+        <div
+          *ngFor="let field of customFields; let i = index; trackBy: trackByIndex"
+          class="custom-row"
+        >
+          <input [(ngModel)]="field.heading" [name]="'heading-' + i" [placeholder]="t('fieldHeading')" />
+          <textarea [(ngModel)]="field.text" [name]="'text-' + i" rows="3" [placeholder]="t('fieldText')"></textarea>
+          <button type="button" class="chip danger" (click)="removeCustomField(i)">{{ t('remove') }}</button>
+        </div>
+      </div>
+
+      <p *ngIf="saveError" class="save-error">{{ saveError }}</p>
+
+      <footer class="editor-actions">
+        <button type="button" class="primary" (click)="saveCharacter()">{{ t('save') }}</button>
+        <button
+          *ngIf="expandedId !== 'new' && editingCharacterId"
+          type="button"
+          class="chip danger"
+          (click)="deleteCharacter(editingCharacterId)"
+        >
+          {{ t('delete') }}
+        </button>
+      </footer>
+    </div>
+  </div>
+</main>

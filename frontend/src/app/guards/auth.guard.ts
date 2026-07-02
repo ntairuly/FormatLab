@@ -17,5 +17,5 @@ export const guestGuard: CanActivateFn = () => {
   if (!auth.isLoggedIn()) {
     return true;
   }
-  return router.createUrlTree(['/workspace']);
+  return router.createUrlTree(['/dashboard']);
 };
