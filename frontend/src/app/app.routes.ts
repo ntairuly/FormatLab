@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './guards/auth.guard';
 import { ShellComponent } from './layout/shell/shell.component';
 import { AuthPageComponent } from './pages/auth/auth-page.component';
-import { EditorPageComponent } from './pages/editor/editor-page.component';
+import { WorkspacePageComponent } from './pages/workspace/workspace-page.component';
 
 export const routes: Routes = [
   {
@@ -11,10 +11,31 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'auth', pathMatch: 'full' },
       { path: 'auth', component: AuthPageComponent, canActivate: [guestGuard] },
-      { path: 'creative', component: EditorPageComponent, canActivate: [authGuard], data: { mode: 'creative' } },
-      { path: 'dev', component: EditorPageComponent, canActivate: [authGuard], data: { mode: 'dev' } },
-      { path: 'academic', component: EditorPageComponent, canActivate: [authGuard], data: { mode: 'academic' } },
+      {
+        path: 'workspace',
+        component: WorkspacePageComponent,
+        canActivate: [authGuard],
+        data: { section: 'workspace' },
+      },
+      {
+        path: 'workspace/plot',
+        component: WorkspacePageComponent,
+        canActivate: [authGuard],
+        data: { section: 'plot' },
+      },
+      {
+        path: 'workspace/characters',
+        component: WorkspacePageComponent,
+        canActivate: [authGuard],
+        data: { section: 'characters' },
+      },
+      {
+        path: 'workspace/knowledge',
+        component: WorkspacePageComponent,
+        canActivate: [authGuard],
+        data: { section: 'knowledge' },
+      },
     ],
   },
-  { path: '**', redirectTo: 'creative' },
+  { path: '**', redirectTo: 'workspace' },
 ];

@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from .models import FormattingHistory, Preset, UserProfile
+from .models import Character, FormattingHistory, Preset, Project, StoryPrompt, UserProfile, WorldNote
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -47,3 +47,51 @@ class FormattingHistorySerializer(serializers.ModelSerializer):
     class Meta:
         model = FormattingHistory
         fields = ('id', 'input_text', 'output_text', 'created_at')
+
+
+class CharacterSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Character
+        fields = (
+            'id',
+            'project',
+            'name',
+            'age',
+            'archetype',
+            'motivation',
+            'secret',
+            'defining_flaw',
+            'avatar_index',
+        )
+        read_only_fields = ('project',)
+
+
+class WorldNoteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = WorldNote
+        fields = ('id', 'project', 'location_details', 'flora_fauna', 'magic_system')
+        read_only_fields = ('project',)
+
+
+class ProjectSerializer(serializers.ModelSerializer):
+    characters = CharacterSerializer(many=True, read_only=True)
+    world_notes = WorldNoteSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Project
+        fields = (
+            'id',
+            'title',
+            'current_text',
+            'created_at',
+            'updated_at',
+            'characters',
+            'world_notes',
+        )
+        read_only_fields = ('created_at', 'updated_at')
+
+
+class StoryPromptSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StoryPrompt
+        fields = ('id', 'setting', 'protagonist', 'inciting_incident')

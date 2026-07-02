@@ -1,22 +1,29 @@
 import io
+import random
+import zipfile
+from xml.sax.saxutils import escape
 
 from django.contrib.auth.models import User
 from django.http import HttpResponse
 from docx import Document
 from reportlab.pdfgen import canvas
-from rest_framework import permissions, status
+from rest_framework import permissions, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
-from rest_framework_simplejwt.views import TokenObtainPairView
 
 from .formatters import format_text
-from .models import FormattingHistory, Preset, UserProfile
+from .models import Character, FormattingHistory, Preset, Project, StoryPrompt, UserProfile, WorldNote
 from .serializers import (
+    CharacterSerializer,
     FormattingHistorySerializer,
     PresetSerializer,
+    ProjectSerializer,
     RegisterSerializer,
+    StoryPromptSerializer,
     UserProfileSerializer,
+    WorldNoteSerializer,
 )
 
 
@@ -114,16 +121,77 @@ class FormatTextView(APIView):
         return Response({'output': output, 'mode': mode})
 
 
+def _make_rtf(text: str) -> str:
+    escaped = escape(text).replace('\n', '\\par ')
+    return f'{{\\rtf1\\ansi {escaped}}}'
+
+
+def _make_epub(title: str, text: str) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w') as archive:
+        archive.writestr('mimetype', 'application/epub+zip', compress_type=zipfile.ZIP_STORED)
+        archive.writestr(
+            'META-INF/container.xml',
+            '<?xml version="1.0"?>'
+            '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+            '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>'
+            '</rootfiles></container>',
+        )
+        paragraphs = ''.join(f'<p>{escape(line)}</p>' for line in (text.splitlines() or ['']))
+        archive.writestr(
+            'OEBPS/content.opf',
+            f'<?xml version="1.0" encoding="UTF-8"?>'
+            f'<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">'
+            f'<metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+            f'<dc:title>{escape(title)}</dc:title>'
+            f'<dc:language>en</dc:language>'
+            f'</metadata>'
+            f'<manifest>'
+            f'<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml"/>'
+            f'<item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/>'
+            f'</manifest>'
+            f'<spine><itemref idref="chapter"/></spine>'
+            f'</package>',
+        )
+        archive.writestr(
+            'OEBPS/chapter.xhtml',
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<html xmlns="http://www.w3.org/1999/xhtml">'
+            f'<head><title>{escape(title)}</title></head>'
+            f'<body>{paragraphs}</body></html>',
+        )
+        archive.writestr(
+            'OEBPS/nav.xhtml',
+            '<?xml version="1.0" encoding="UTF-8"?>'
+            '<html xmlns="http://www.w3.org/1999/xhtml">'
+            f'<head><title>{escape(title)}</title></head>'
+            f'<body><nav><h1>{escape(title)}</h1></nav></body></html>',
+        )
+    buffer.seek(0)
+    return buffer.read()
+
+
 class ExportView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
         text = request.data.get('text', '')
         file_type = request.data.get('type', 'txt').lower()
+        title = request.data.get('title', 'FormatLab Export')
 
         if file_type == 'txt':
             response = HttpResponse(text, content_type='text/plain')
             response['Content-Disposition'] = 'attachment; filename="output.txt"'
+            return response
+
+        if file_type == 'rtf':
+            response = HttpResponse(_make_rtf(text), content_type='application/rtf')
+            response['Content-Disposition'] = 'attachment; filename="output.rtf"'
+            return response
+
+        if file_type == 'epub':
+            response = HttpResponse(_make_epub(title, text), content_type='application/epub+zip')
+            response['Content-Disposition'] = 'attachment; filename="output.epub"'
             return response
 
         if file_type == 'pdf':
@@ -157,3 +225,75 @@ class ExportView(APIView):
             return response
 
         return Response({'detail': 'Unsupported format.'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProjectViewSet(viewsets.ModelViewSet):
+    serializer_class = ProjectSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Project.objects.filter(user=self.request.user).prefetch_related('characters', 'world_notes')
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class CharacterViewSet(viewsets.ModelViewSet):
+    serializer_class = CharacterSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Character.objects.filter(project__user=self.request.user)
+        project_id = self.request.query_params.get('project')
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        project = Project.objects.get(id=self.request.data['project'], user=self.request.user)
+        serializer.save(project=project)
+
+
+class WorldNoteViewSet(viewsets.ModelViewSet):
+    serializer_class = WorldNoteSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = WorldNote.objects.filter(project__user=self.request.user)
+        project_id = self.request.query_params.get('project')
+        if project_id:
+            queryset = queryset.filter(project_id=project_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        project = Project.objects.get(id=self.request.data['project'], user=self.request.user)
+        serializer.save(project=project)
+
+
+class StoryPromptViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = StoryPrompt.objects.all()
+    serializer_class = StoryPromptSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    @action(detail=False, methods=['get'])
+    def generate(self, request):
+        seeds = list(StoryPrompt.objects.all())
+        if not seeds:
+            return Response({'prompt': ''})
+        random_seed = request.query_params.get('random_seed', 'true').lower() != 'false'
+        carbon = int(request.query_params.get('carbon', '100') or 100)
+        index = random.randrange(len(seeds)) if random_seed else carbon % len(seeds)
+        seed = seeds[index]
+        prompt = (
+            f'In {seed.setting}, {seed.protagonist} must confront '
+            f'{seed.inciting_incident} before the story can move forward.'
+        )
+        return Response(
+            {
+                'prompt': prompt,
+                'setting': seed.setting,
+                'protagonist': seed.protagonist,
+                'inciting_incident': seed.inciting_incident,
+                'index': index,
+            }
+        )

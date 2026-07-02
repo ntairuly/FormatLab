@@ -18,8 +18,9 @@ describe('AppComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should expose required themes via i18n service', () => {
+  it('should expose footer translation keys', () => {
     const i18n = TestBed.inject(I18nService);
-    expect(i18n.themes.map((x) => x.label)).toEqual(['Light', 'Dark', 'Ocean', 'Forest', 'Sunset']);
+    expect(i18n.t('footerAbout')).toBe('About');
+    expect(i18n.t('copyright')).toBe('© 2026 FormatLab');
   });
 });

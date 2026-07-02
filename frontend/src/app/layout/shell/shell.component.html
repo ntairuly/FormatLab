@@ -4,12 +4,12 @@
 
     <div class="mode-nav" *ngIf="isLoggedIn() && !isAuthPage()">
       <a
-        *ngFor="let mode of modes"
-        [routerLink]="mode.path"
+        *ngFor="let item of navItems"
+        [routerLink]="item.path"
         routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
+        [routerLinkActiveOptions]="{ exact: item.path === '/workspace' }"
       >
-        {{ i18n.t(mode.key) }}
+        {{ i18n.t(item.key) }}
       </a>
     </div>
 
@@ -24,11 +24,13 @@
     </div>
   </nav>
 
-  <div class="page-body" [class.with-ads]="isLoggedIn() && !isAuthPage()">
-    <app-ad-column *ngIf="isLoggedIn() && !isAuthPage()"></app-ad-column>
+  <div class="page-body" [class.with-ads]="showAds()">
+    <app-ad-column *ngIf="showAds()"></app-ad-column>
     <div class="main-content">
       <router-outlet></router-outlet>
+      <app-site-footer></app-site-footer>
+      <div *ngIf="showAds()" #scrollSentinel class="scroll-sentinel" aria-hidden="true"></div>
     </div>
-    <app-ad-column *ngIf="isLoggedIn() && !isAuthPage()"></app-ad-column>
+    <app-ad-column *ngIf="showAds()"></app-ad-column>
   </div>
 </div>

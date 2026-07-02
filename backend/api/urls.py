@@ -1,7 +1,9 @@
-from django.urls import path
-from rest_framework_simplejwt.views import TokenRefreshView
+from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from .views import (
+    CharacterViewSet,
     ExportView,
     FormatTextView,
     HistoryView,
@@ -9,9 +11,17 @@ from .views import (
     PresetDetailView,
     PresetView,
     ProfileView,
+    ProjectViewSet,
     RegisterView,
-    TokenObtainPairView,
+    StoryPromptViewSet,
+    WorldNoteViewSet,
 )
+
+router = DefaultRouter()
+router.register('projects', ProjectViewSet, basename='project')
+router.register('characters', CharacterViewSet, basename='character')
+router.register('world-notes', WorldNoteViewSet, basename='world-note')
+router.register('story-prompts', StoryPromptViewSet, basename='story-prompt')
 
 urlpatterns = [
     path('auth/register/', RegisterView.as_view(), name='register'),
@@ -24,4 +34,5 @@ urlpatterns = [
     path('history/', HistoryView.as_view(), name='history'),
     path('format/', FormatTextView.as_view(), name='format'),
     path('export/', ExportView.as_view(), name='export'),
+    path('', include(router.urls)),
 ]

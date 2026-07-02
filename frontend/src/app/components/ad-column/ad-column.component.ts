@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { I18nService } from '../../services/i18n.service';
+import { AdService } from '../../services/ad.service';
 
 interface AdItem {
   id: number;
@@ -18,6 +20,10 @@ const AD_TITLES = [
   'PaperPal',
   'TextCraft',
   'DataLens',
+  'GrammarGo',
+  'CiteRight',
+  'ScriptPad',
+  'LexiFlow',
 ];
 
 @Component({
@@ -25,31 +31,26 @@ const AD_TITLES = [
   standalone: true,
   imports: [CommonModule],
   template: `
-    <aside class="ad-column" #scrollContainer (scroll)="onScroll()">
+    <aside class="ad-column">
       <div class="ad-header">{{ i18n.t('adLabel') }}</div>
       <div class="ad-list">
-        <article *ngFor="let ad of ads" class="ad-card">
+        <article *ngFor="let ad of visibleAds" class="ad-card">
           <img [src]="ad.imageUrl" [alt]="ad.title" loading="lazy" />
           <div class="ad-copy">
             <strong>{{ ad.title }}</strong>
             <span>{{ ad.subtitle }}</span>
           </div>
         </article>
-        <div #sentinel class="ad-sentinel"></div>
       </div>
     </aside>
   `,
   styles: [
     `
       .ad-column {
-        width: 160px;
-        min-width: 160px;
-        max-height: calc(100vh - 64px);
-        overflow-y: auto;
-        position: sticky;
-        top: 64px;
-        padding: 0.5rem;
-        scrollbar-width: thin;
+        width: 110px;
+        min-width: 110px;
+        padding: 0.35rem 0.2rem 2rem;
+        align-self: stretch;
       }
       .ad-header {
         font-size: 0.7rem;
@@ -72,16 +73,16 @@ const AD_TITLES = [
       }
       .ad-card img {
         width: 100%;
-        height: 100px;
+        height: 70px;
         object-fit: cover;
         display: block;
       }
       .ad-copy {
-        padding: 0.5rem;
+        padding: 0.35rem;
         display: flex;
         flex-direction: column;
-        gap: 0.2rem;
-        font-size: 0.75rem;
+        gap: 0.15rem;
+        font-size: 0.65rem;
       }
       .ad-copy strong {
         color: var(--text);
@@ -89,9 +90,6 @@ const AD_TITLES = [
       .ad-copy span {
         color: var(--muted);
         font-size: 0.65rem;
-      }
-      .ad-sentinel {
-        height: 1px;
       }
       @media (max-width: 1100px) {
         .ad-column {
@@ -101,61 +99,35 @@ const AD_TITLES = [
     `,
   ],
 })
-export class AdColumnComponent implements AfterViewInit, OnDestroy {
-  @ViewChild('scrollContainer') scrollContainer?: ElementRef<HTMLElement>;
-  @ViewChild('sentinel') sentinel?: ElementRef<HTMLElement>;
+export class AdColumnComponent implements OnInit, OnDestroy {
+  private readonly pool: AdItem[] = [];
+  visibleAds: AdItem[] = [];
+  private sub?: Subscription;
 
-  ads: AdItem[] = [];
-  private nextId = 0;
-  private observer?: IntersectionObserver;
-  private loading = false;
-
-  constructor(readonly i18n: I18nService) {}
-
-  ngAfterViewInit(): void {
-    this.loadMoreAds(4);
-    if (this.sentinel?.nativeElement) {
-      this.observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            this.loadMoreAds(2);
-          }
-        },
-        { root: this.scrollContainer?.nativeElement, threshold: 0.1 }
-      );
-      this.observer.observe(this.sentinel.nativeElement);
-    }
-  }
-
-  ngOnDestroy(): void {
-    this.observer?.disconnect();
-  }
-
-  onScroll(): void {
-    const el = this.scrollContainer?.nativeElement;
-    if (!el || this.loading) {
-      return;
-    }
-    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 80) {
-      this.loadMoreAds(2);
-    }
-  }
-
-  private loadMoreAds(count: number): void {
-    if (this.loading) {
-      return;
-    }
-    this.loading = true;
-    for (let i = 0; i < count; i++) {
-      const id = this.nextId++;
-      const title = AD_TITLES[id % AD_TITLES.length];
-      this.ads.push({
-        id,
-        imageUrl: `https://picsum.photos/seed/formatlab-ad-${id}/160/100`,
-        title,
+  constructor(
+    readonly i18n: I18nService,
+    private readonly adService: AdService
+  ) {
+    for (let i = 0; i < 40; i++) {
+      this.pool.push({
+        id: i,
+        imageUrl: `https://picsum.photos/seed/formatlab-ad-${i}/110/70`,
+        title: AD_TITLES[i % AD_TITLES.length],
         subtitle: 'Try free today',
       });
     }
-    this.loading = false;
+  }
+
+  ngOnInit(): void {
+    this.syncAds(this.adService.visibleCount);
+    this.sub = this.adService.visibleCount$.subscribe((count) => this.syncAds(count));
+  }
+
+  ngOnDestroy(): void {
+    this.sub?.unsubscribe();
+  }
+
+  private syncAds(count: number): void {
+    this.visibleAds = this.pool.slice(0, Math.min(count, this.pool.length));
   }
 }

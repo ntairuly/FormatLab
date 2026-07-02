@@ -1,0 +1,179 @@
+<main class="workspace" [class]="'layout-' + layoutPreset" [attr.data-section]="activeSection">
+  <div class="workspace-layout">
+    <section class="editor-column" [class.focused]="isFocused('editor')">
+      <textarea
+        class="editor"
+        [(ngModel)]="editorText"
+        (ngModelChange)="onEditorChange()"
+        [placeholder]="t('heroPlaceholder')"
+        rows="14"
+      ></textarea>
+      <div class="hero-art">
+        <img src="https://picsum.photos/seed/formatlab-hero/520/280" alt="" />
+      </div>
+    </section>
+
+    <section class="widgets-column">
+      <div class="widgets-grid">
+        <article class="card card-story" [class.dimmed]="!isFocused('story')">
+          <header class="card-head">
+            <span class="card-icon">✒️</span>
+            <h2>{{ t('storyStarter') }}</h2>
+            <button type="button" class="ghost-btn" (click)="regeneratePrompt()">{{ t('regenerate') }}</button>
+          </header>
+          <label class="field-label">{{ t('currentPrompt') }}</label>
+          <textarea readonly [value]="storyPrompt" rows="3"></textarea>
+          <img class="card-thumb" src="https://picsum.photos/seed/formatlab-castle/280/120" alt="" />
+          <div class="row">
+            <label class="toggle">
+              <input type="checkbox" [(ngModel)]="randomSeed" (ngModelChange)="onRandomSeedChange()" />
+              <span>{{ t('randomSeed') }}</span>
+            </label>
+            <label class="inline-field">
+              {{ t('carbon') }}
+              <input
+                type="number"
+                [(ngModel)]="carbonCount"
+                (ngModelChange)="onCarbonChange()"
+                [disabled]="randomSeed"
+                min="0"
+              />
+            </label>
+          </div>
+          <div class="export-row">
+            <button type="button" class="chip" (click)="exportStory('rtf')">↓ RTF</button>
+            <button type="button" class="chip" (click)="exportStory('epub')">↓ EPUB</button>
+          </div>
+        </article>
+
+        <article class="card card-character" [class.dimmed]="!isFocused('character')">
+          <header class="card-head">
+            <span class="card-icon">👤</span>
+            <h2>{{ t('characterLab') }}</h2>
+          </header>
+          <input [(ngModel)]="character.name" (ngModelChange)="onCharacterChange()" [placeholder]="t('charName')" />
+          <div class="split-row">
+            <input [(ngModel)]="character.age" (ngModelChange)="onCharacterChange()" [placeholder]="t('charAge')" />
+            <input
+              [(ngModel)]="character.archetype"
+              (ngModelChange)="onCharacterChange()"
+              [placeholder]="t('charArchetype')"
+            />
+          </div>
+          <input
+            [(ngModel)]="character.motivation"
+            (ngModelChange)="onCharacterChange()"
+            [placeholder]="t('charMotivation')"
+          />
+          <input [(ngModel)]="character.secret" (ngModelChange)="onCharacterChange()" [placeholder]="t('charSecret')" />
+          <input
+            [(ngModel)]="character.defining_flaw"
+            (ngModelChange)="onCharacterChange()"
+            [placeholder]="t('charFlaw')"
+          />
+          <div class="avatar-grid">
+            <button
+              *ngFor="let _ of [0,1,2,3,4,5,6,7]; let i = index"
+              type="button"
+              class="avatar-slot"
+              [class.selected]="character.avatar_index === i"
+              (click)="selectAvatar(i)"
+              [attr.aria-label]="'Avatar ' + (i + 1)"
+            >
+              <span class="silhouette">👤</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="card card-world" [class.dimmed]="!isFocused('world')">
+          <header class="card-head">
+            <span class="card-icon">🌍</span>
+            <h2>{{ t('worldBuilder') }}</h2>
+          </header>
+          <img class="card-thumb wide" src="https://picsum.photos/seed/formatlab-map/320/100" alt="" />
+          <div class="accordion">
+            <button type="button" class="accordion-head" (click)="toggleAccordion('location')">
+              {{ t('worldLocation') }}
+              <span>{{ expandedAccordions['location'] ? '−' : '+' }}</span>
+            </button>
+            <textarea
+              *ngIf="expandedAccordions['location']"
+              [(ngModel)]="worldNote.location_details"
+              (ngModelChange)="onWorldChange()"
+              rows="2"
+            ></textarea>
+            <button type="button" class="accordion-head" (click)="toggleAccordion('flora')">
+              {{ t('worldFlora') }}
+              <span>{{ expandedAccordions['flora'] ? '−' : '+' }}</span>
+            </button>
+            <textarea
+              *ngIf="expandedAccordions['flora']"
+              [(ngModel)]="worldNote.flora_fauna"
+              (ngModelChange)="onWorldChange()"
+              rows="2"
+            ></textarea>
+            <button type="button" class="accordion-head" (click)="toggleAccordion('magic')">
+              {{ t('worldMagic') }}
+              <span>{{ expandedAccordions['magic'] ? '−' : '+' }}</span>
+            </button>
+            <textarea
+              *ngIf="expandedAccordions['magic']"
+              [(ngModel)]="worldNote.magic_system"
+              (ngModelChange)="onWorldChange()"
+              rows="2"
+            ></textarea>
+          </div>
+        </article>
+
+        <article class="card card-templates" [class.dimmed]="!isFocused('world')">
+          <header class="card-head spread">
+            <div>
+              <span class="card-icon">📑</span>
+              <h2>{{ t('templatesGallery') }}</h2>
+            </div>
+            <div class="export-row">
+              <button type="button" class="chip" (click)="exportDocument('rtf')">↓ RTF</button>
+              <button type="button" class="chip" (click)="exportDocument('epub')">↓ EPUB</button>
+            </div>
+          </header>
+          <div class="template-grid">
+            <button
+              *ngFor="let item of templates"
+              type="button"
+              class="template-tile"
+              (click)="applyTemplate(item.key)"
+            >
+              <span class="tile-icon">{{ item.icon }}</span>
+              {{ t(item.labelKey) }}
+            </button>
+          </div>
+        </article>
+
+        <article class="card card-tools">
+          <header class="card-head spread">
+            <span></span>
+            <div class="export-row">
+              <button type="button" class="chip" (click)="exportDocument('txt')">{{ t('download') }} TXT</button>
+              <button type="button" class="chip" (click)="exportDocument('pdf')">{{ t('download') }} PDF</button>
+              <button type="button" class="chip" (click)="exportDocument('docx')">{{ t('download') }} DOCX</button>
+            </div>
+          </header>
+          <div class="icon-grid">
+            <button
+              *ngFor="let preset of layoutPresets"
+              type="button"
+              class="icon-tile"
+              [class.active]="layoutPreset === preset.id"
+              (click)="setLayoutPreset(preset.id)"
+              [title]="preset.label"
+            >
+              {{ preset.icon }}
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <p *ngIf="loading" class="status-note">{{ t('loadingWorkspace') }}</p>
+</main>
