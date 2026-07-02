@@ -41,175 +41,134 @@ cd frontend
 npm install
 npm start                       # http://localhost:4200
 ```
+Cursor Master Prompt: FormatLab "Writer's Toolkit" Transformation
+System Overview & Tech Stack
+Transform the current single-purpose platform into an all-in-one Writer's Dashboard matching the modular grid layout from image_86a122.jpg.
 
-Open [http://localhost:4200](http://localhost:4200). You will be redirected to the login/register page. After authentication, use the navbar to switch between **Creative**, **Dev**, and **Academic** modes.
+Backend: Django REST Framework (DRF) with a clean database structure.
 
-## Environment Variables
+Frontend: Angular component-driven architecture with clean, semantic CSS layouts (Flexbox/Grid).
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `DJANGO_SECRET_KEY` | dev key | Django secret key |
-| `DJANGO_DEBUG` | `True` | Debug mode |
-| `POSTGRES_DB` | — | PostgreSQL database name (optional) |
-| `POSTGRES_USER` | — | PostgreSQL user |
-| `POSTGRES_PASSWORD` | — | PostgreSQL password |
-| `POSTGRES_HOST` | `localhost` | PostgreSQL host |
-| `POSTGRES_PORT` | `5432` | PostgreSQL port |
+Design Tokens: Soft light/blue-gray palette as seen in image_86a122.jpg, supporting full theme switching.
 
-## API Reference
+Part 1: Backend Django Architecture
+Hey Cursor, generate the Django models, serializers, and views for this backend system. Ensure all relationships are clean and production-ready.
 
-Base URL: `http://localhost:8000/api/`
+1. Database Schema (models.py)
+Python
+from django.db import models
+from django.contrib.auth.models import User
 
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/auth/register/` | POST | No | Create account, returns JWT |
-| `/auth/login/` | POST | No | Obtain JWT access + refresh tokens |
-| `/auth/logout/` | POST | Yes | Blacklist refresh token |
-| `/auth/token/refresh/` | POST | No | Refresh access token |
-| `/profile/` | GET/PUT | Yes | User language/theme preferences |
-| `/presets/` | GET/POST | Yes | List or save formatting presets |
-| `/presets/<id>/` | DELETE | Yes | Delete a preset |
-| `/history/` | GET/POST | Yes | Formatting history |
-| `/format/` | POST | **Yes** | Format text (requires `text`, optional `mode`, `options`) |
-| `/export/` | POST | **Yes** | Download formatted text as txt/pdf/docx |
+class Project(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    title = models.CharField(max_length=255, default="Untitled Masterpiece")
+    current_text = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
-### Format request example
+class Character(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="characters")
+    name = models.CharField(max_length=150)
+    age = models.CharField(max_length=50, blank=True)
+    archetype = models.CharField(max_length=100, blank=True) # Mapped to the field next to Age
+    motivation = models.TextField(blank=True)
+    secret = models.TextField(blank=True)
+    defining_flaw = models.TextField(blank=True)
+    avatar_index = models.IntegerField(default=0)
 
-```json
-POST /api/format/
-Authorization: Bearer <access_token>
+class StoryPrompt(models.Model):
+    setting = models.CharField(max_length=255)
+    protagonist = models.CharField(max_length=255)
+    inciting_incident = models.CharField(max_length=255)
 
-{
-  "text": "hello -- world",
-  "mode": "creative",
-  "options": { "case": "title" }
-}
-```
+class WorldNote(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="world_notes")
+    location_details = models.TextField(blank=True)
+    flora_fauna = models.TextField(blank=True)
+    magic_system = models.TextField(blank=True)
+Part 2: Frontend Angular Dashboard Layout
+Hey Cursor, build the unified dashboard interface matching the layout, headers, and UI widgets exactly as seen in image_86a122.jpg.
 
-Modes: `creative`, `dev`, `academic`.
+1. Global Navigation Header
+Left Brand: FormatLab
 
-## Features
+Center Navigation Items: Creative Workspace | Plot Generator | Character Creator | Knowledge Base
 
-### Authentication Gate
+Right Settings: Language Dropdown (Русский / English), Theme Toggle (Light / Dark), Logout Button (Выйти).
 
-- Unauthenticated users can only access `/auth` (login/register).
-- All formatting, export, presets, and history require a valid JWT.
-- Ads are hidden on the auth page.
+2. Layout Distribution Grid
+Implement a layout split into a flexible columns system mirroring image_86a122.jpg:
 
-### Button-Triggered Formatting
+Left Main Column (40% width): Active Text Editor & Preview area. Includes an option for a scenic graphic background block anchored at the bottom.
 
-- Type text in the input area, then press **Format text**.
-- Formatted output appears only after the button is pressed — no live preview.
+Right Widget Container (60% width): A CSS Grid containing the operational widgets.
 
-### Ad Columns
+Part 3: Widget Components Specification
+Widget A: Story Starter (Plot Generator)
+UI Controls:
 
-- Left and right sidebar ad columns appear on authenticated pages (wide screens).
-- Scrolling loads more sponsored placeholder ads with images (picsum.photos).
+Text field display area reading: "Current Prompt: [Generated Text Here]"
 
-### Local Session History
+A card slot rendering a conceptual landscape thumbnail matching the environment description.
 
-- Last 20 formatted entries per session are stored in `localStorage` under `formatlab_session_history`.
+A switch toggle for "Random Seed".
 
----
+A numerical input counter labeled "Cambon:" initialized to 100.
 
-## 1. Creative Mode (For Writers & Content Creators)
+Action footer buttons: [↓ RTF] and [↓ EPUB].
 
-*Focuses on narrative flow, readability, punctuation, and creative styling.*
+Cursor Logic Instruction: Generate a TypeScript utility that randomly combines a setting, protagonist, and inciting_incident array element into a coherent string when the user toggles or randomizes the panel.
 
-**Implemented:**
-- Smart quotes conversion (`"` → `"`, `'` → `'`)
-- Dash standardization (`--` → em-dash, single `-` → en-dash)
-- Whitespace & paragraph cleaner
-- Case transforms: title case, sentence case, alternating (meme) case
-- Word/character counters and read-time estimate in the UI
+Widget B: Character Lab
+Form Inputs Layout:
 
-**Planned:**
-- Font family / Unicode styling engine
-- Dialogue line formatting
-- Full typography presets
+Name (Full line input)
 
----
+Age + Archetype/AM (Two columns inline split)
 
-## 2. Dev Mode (For Programmers & Software Engineers)
+Motivation (Full line input)
 
-*Focuses on code syntax preservation, variable naming conventions, data serialization, and escaping.*
+Secret (Full line input)
 
-**Implemented:**
-- Code case transformers: `camelCase`, `snake_case`, `PascalCase`, `SCREAMING_SNAKE_CASE`, `kebab-case`
-- Straight quotes enforcer (curly → straight)
-- JSON and HTML character escaping
-- Minify and prettify layout options
+Defining Flaw (Full line input)
 
-**Planned:**
-- Monospace font injector in output
-- Full code-aware prettify
+Profile Grid Selector: A sub-grid of 8 profile placeholder silhouettes. Selecting a silhouette binds an index integer to the character database record.
 
----
+Widget C: World Builder
+Visual Element: Displays an illustrative topographic map frame.
 
-## 3. Academic Mode (For Students, Researchers & Scientists)
+Expandable Data Accordions:
 
-*Focuses on structural uniformity, clean data ingestion from academic papers, and reference management.*
+Location Details
 
-**Implemented:**
-- PDF ingestion repair (merge broken lines from copy-paste)
-- Deduplicate lines
-- Alphabetical and length sorting (A-Z, Z-A, by length)
-- Bullet/numbered list prefixes
-- Prefix/suffix wrapping
-- Double-spacing simulation
+Flora/Fauna
 
-**Planned:**
-- Strict page/word budget alerts
-- Times New Roman submission styling
+Magic System Notes
 
----
+Widget D: Templates Gallery & Document Structure Matrix
+Quick Templates Selection: Three large shortcut blocks:
 
-## Global Utility Features (All Modes)
+Scene Structure (Icon + Text)
 
-| Feature | Status |
-|---------|--------|
-| JWT authentication (register/login/logout) | Done |
-| Mandatory auth gate | Done |
-| Formatting presets (save/apply/delete) | Done |
-| Server-side formatting history | Done |
-| Local session history (`localStorage`) | Done |
-| Export TXT / PDF / DOCX | Done |
-| Multi-language UI (EN / RU / KZ) | Done |
-| Theme selector (5 themes) | Done |
-| Factory preset rule chains | Planned |
-| Clipboard intercept on paste | Planned |
+Dialogue Flow (Icon + Text)
 
-## Testing
+Chapter Arc (Icon + Text)
 
-```bash
-# Backend
-cd backend
-python manage.py test
+Interaction: Clicking a template injects pre-formatted markdown template strings (e.g., ### Chapter Arc Structure\n- Hook: \n- Climax: ) straight into the Left Main Text Editor.
 
-# Frontend
-cd frontend
-npm test
-```
+Document Grid Matrix: A 2x3 matrix of layout configuration icons at the bottom right corner used for fast canvas restructuring.
 
-## Project Structure
+Part 4: Step-by-Step Implementation Sequence for Cursor Composer
+To execute this clean build, copy-paste these individual prompts step-by-step into Cursor:
 
-```
-FormatLab/
-├── frontend/          # Angular SPA
-│   └── src/app/
-│       ├── components/ad-column/   # Scroll-loading ad sidebars
-│       ├── guards/                 # Auth & guest guards
-│       ├── layout/shell/           # Navbar + ad layout
-│       ├── pages/auth/             # Login/register
-│       ├── pages/editor/           # Mode editor
-│       └── services/               # Auth, i18n
-└── backend/
-    └── api/
-        ├── formatters.py           # Creative/Dev/Academic engines
-        ├── views.py                # REST endpoints
-        └── models.py               # UserProfile, Preset, History
-```
+Step 1: Create the Backend Data Architecture
+Prompt for Cursor Composer:
+Please generate the full Django REST Framework application based on the models.py structural layout provided above. Include the serializers.py and views.py sets configuring ViewSets for CRUD access to Projects, Characters, and WorldNotes. Do not include any verbose code comments or unneeded boilerplate text.
 
-## License
+Step 2: Build the Frontend View Layout Component
+Prompt for Cursor Composer:
+Create an Angular dashboard view component that implements the multi-column panel view layout matching image_86a122.jpg. The header must feature the exact elements (FormatLab, the 4 primary workflow views, and language/theme drop-downs). Implement the left panel for the active writer view block, and use a responsive CSS Grid layout for the right pane cards (Story Starter, Character Lab, World Builder, and Templates Gallery).
 
-MIT
+Step 3: Implement Inter-Widget Event Handling
+Prompt for Cursor Composer:
+Write the Angular TypeScript controller logic handling widget interactions. Implement the Template Gallery card click listeners so that selecting Scene Structure, Dialogue Flow, or Chapter Arc immediately populates the main left editor window with ready-to-write boilerplate structures. Implement the data binding for the form fields in Character Lab to dynamically track entries. Use semantic CSS styles that replicate the soft pale blue accents and clean square outlines present in image_86a122.jpg.
